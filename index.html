@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>할머니와 동생 클리커 게임 - 최종 버전</title>
+    <style>
+        /* CSS 스타일 (기존 코드 유지) */
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background: linear-gradient(to bottom right, #f5f5dc, #8b4513); 
+            background-attachment: fixed;
+            padding: 20px;
+            color: #333;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        #game-container {
+            max-width: 800px; 
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            border: 3px solid #6a1b9a;
+            position: relative; 
+        }
+        h1 { color: #6a1b9a; }
+        #money-display {
+            font-size: 2.5em;
+            margin: 10px 0 20px;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        
+        /* 클릭 영역 스타일 */
+        #click-area-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #main-click-area, #grandma-click-area, #sibling-click-area {
+            font-size: 5em;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        /* 막내 동생 강화 상태 표시 스타일 */
+        #max-sibling-status {
+            font-size: 0.3em; 
+            color: #03a9f4; 
+            font-weight: bold;
+            display: block; 
+            margin-top: -30px; 
+        }
+        
+        /* 업그레이드 및 버튼 스타일 */
+        .section-title {
+            color: #4a148c;
+            margin-top: 25px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        .upgrade-button {
+            padding: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            color: white;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        
+        /* 버튼 색상 */
+        #grandma-upgrade-button { background-color: #c2185b; }
+        #sibling-summon-button { background-color: #03a9f4; }
+        #sibling-upgrade-button { background-color: #0288d1; }
+        #main-level-up-button { background-color: #4CAF50; }
+        #coupon-button { background-color: #ff9800; margin-top: 15px; }
+        #pet-gacha-button { background-color: #3f51b5; margin-bottom: 15px; }
+        #grandpa-upgrade-button { background-color: #8bc34a; }
+        #sibling-special-button { background-color: #f44336; }
+        /* 🚨 보스전 버튼 */
+        #boss-challenge-button { 
+            background-color: #ff0000; 
+            margin-top: 20px;
+            font-size: 1.2em;
+            padding: 15px;
+            box-shadow: 0 4px 8px rgba(255, 0, 0, 0.5);
+            /* display: none; <- 스크립트에서 항상 'block'으로 설정하므로 HTML에서는 초기 설정 제거 */
+        }
+
+        /* 클릭 이펙트 CSS */
+        .click-effect {
+            position: absolute;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2e7d32;
+            pointer-events: none; 
+            white-space: nowrap;
+            animation: floatup 1s ease-out forwards;
+            z-index: 1000;
+        }
+        @keyframes floatup {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+        }
+
+        /* 💰 투자 시스템 (화면 분할 적용) */
+        #investment-wrapper {
+            display: flex; /* Flexbox 활성화 */
+            justify-content: space-between; 
+            gap: 10px; 
+            margin-bottom: 15px;
+        }
+        .investment-container {
+            flex: 1; 
+            border: 2px solid #e91e63;
+            padding: 10px;
+            border-radius: 10px;
+            background-color: #ffebee;
+            min-width: 0; 
+        }
+        .invest-button { background-color: #f44336; margin-top: 5px; }
+        .result-button { background-color: #673ab7; margin-top: 10px; }
+        .cancel-button { background-color: #757575; }
+        .invest-status { font-weight: bold; margin-top: 5px; color: #d32f2f; font-size: 0.9em; }
+        
+        /* 펫 시스템 스타일 */
+        #pet-system-container {
+            border: 2px solid #3f51b5;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 20px;
+            background-color: #f0f8ff;
+        }
+        #pet-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+            gap: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px dashed #aaa;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .pet-item {
+            padding: 5px 10px;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        .pet-item.equipped {
+            border-color: #4CAF50;
+            background-color: #e8f5e9;
+            box-shadow: 0 0 5px #4CAF50;
+        }
+        #equipped-pet-display {
+            font-size: 1.2em;
+            margin-top: 10px;
+            font-weight: bold;
+            color: #3f51b5;
+        }
+        
+        /* 순위표 스타일 */
+        #leaderboard-container {
+            border: 2px solid #6a1b9a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            background-color: #f3e5f5;
+            text-align: left;
+        }
+        #leaderboard-list {
+            list-style: none;
+            padding: 0;
+        }
+        #leaderboard-list li {
+            margin-bottom: 5px;
+            padding: 3px;
+            border-bottom: 1px dashed #ce93d8;
+        }
+
+        .info-text {
+            font-size: 0.9em;
+            color: #777;
+            margin-top: 5px;
+        }
+
+        /* ========================================================== */
+        /* 🚨 보스전 오버레이 및 캔버스 스타일 */
+        /* ========================================================== */
+        #boss-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        #boss-canvas {
+            border: 5px solid #ff0000;
+            background-color: #000000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+        }
+        #boss-ui {
+            color: white;
+            position: absolute;
+            top: 10%;
+            width: 80%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            z-index: 2001;
+        }
+        /* 🚨 가상 조이스틱 스타일 */
+        #virtual-joystick-base {
+            position: absolute;
+            bottom: 30px; 
+            left: 30px; 
+            width: 120px;
+            height: 120px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            z-index: 2002;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #virtual-joystick-knob {
+            width: 50px;
+            height: 50px;
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            transform: translate(0, 0);
+        }
+
+        #boss-dps-info { font-size: 1em; color: #4CAF50; }
+    </style>
+</head>
+<body onload="loadGame()">
+
+    <div id="game-container">
+        <h1>🏡 할머니와 동생 클리커</h1>
+        
+        <button id="boss-challenge-button" class="upgrade-button" onclick="checkAndStartBossBattle()">
+            ⚔️ 할머니의 유산 보스전 도전 (비용: 1경) ⚔️
+        </button>
+
+        <div id="money-display">잔액: <span id="money-count">0</span>원</div>
+        <div id="grandpa-profit-display" class="info-text" style="color: #8bc34a;">
+            할아버지 자동 수익: 0원/초
+        </div>
+        
+        <div id="click-area-wrapper">
+            <span id="main-click-area" onclick="clickMoney(1, event)">🤑</span>
+            <span id="grandma-click-area" onclick="triggerGrandmaBonus()">👵</span>
+            <span style="position: relative;">
+                <span id="sibling-click-area" onclick="clickMoney(3, event)">😁</span>
+                <span id="max-sibling-status"></span>
+            </span>
+        </div>
+        
+        <div class="info-text">클릭당: <span id="click-per-tap">10,000</span>원</div>
+        <div class="info-text" style="color: #e91e63;">
+            👵 할머니 보너스 쿨타임: <span id="grandma-cooldown-text">60초</span>
+        </div>
+
+        <h2 class="section-title">🏆 최고 기록 및 순위표</h2>
+        <div id="leaderboard-container">
+            <h3>나의 최고 기록</h3>
+            <div class="info-text">최고 잔액: <span id="high-score-money">0</span>원</div>
+            <div class="info-text">최고 레벨: <span id="high-score-level">0</span></div>
+
+            <h3 style="margin-top: 10px;">가상 순위표 (TOP 5)</h3>
+            <ul id="mock-leaderboard-list">
+                </ul>
+        </div>
+
+        <h2 class="section-title">💰 투자 및 도박 시스템</h2>
+        
+        <div id="investment-wrapper">
+            <div class="investment-container">
+                <h3>주식 (60% / 5배)</h3>
+                <div id="stock-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('stock')">주식 투자 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('stock')">투자금 회수</button>
+            </div>
+
+            <div class="investment-container">
+                <h3>비트코인 (40% / 15배)</h3>
+                <div id="bitcoin-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('bitcoin')">비트코인 투자 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('bitcoin')">투자금 회수</button>
+            </div>
+
+            <div class="investment-container">
+                <h3>도박 (10% / 1억배)</h3>
+                <div id="gamble-status" class="invest-status">투자하지 않음</div>
+                <button class="upgrade-button invest-button" onclick="startInvestment('gamble')">도박 시작</button>
+                <button class="upgrade-button cancel-button" onclick="cancelInvestment('gamble')">투자금 회수</button>
+            </div>
+            
+        </div>
+        
+        <button class="upgrade-button result-button" onclick="checkInvestmentResult()">
+            🎁 투자/도박 결과 확인 (수익 정산)
+        </button>
+
+        <h2 class="section-title">✨ 펫 시스템</h2>
+        <button id="pet-gacha-button" class="upgrade-button" onclick="rollGacha()">
+            펫 뽑기 (비용: 100,000원)
+        </button>
+
+        <div id="pet-system-container">
+            <h3>펫 저장소</h3>
+            <div id="pet-list">
+                </div>
+        </div>
+
+        <div id="equipped-pet-display">
+            장착 펫: 없음
+        </div>
+        
+        <h2 class="section-title">주 수입 레벨업 (레벨: <span id="main-level">1</span>)</h2>
+        <button id="main-level-up-button" class="upgrade-button" onclick="upgradeMainClick()">
+            레벨업 (비용: <span id="main-cost">50,000</span>원)
+        </button>
+
+        <h2 class="section-title">👴 할아버지 고용 (레벨: <span id="grandpa-level-display">0</span>)</h2>
+        <button id="grandpa-upgrade-button" class="upgrade-button" onclick="upgradeGrandpa()">
+            할아버지 레벨업 (비용: <span id="grandpa-cost-display">500,000,000</span>원)
+        </button>
+
+        <h2 class="section-title">👵 할머니 레벨업 (레벨: <span id="grandma-level">1</span>)</h2>
+        <button id="grandma-upgrade-button" class="upgrade-button" onclick="upgradeGrandma()">
+            쿨타임 감소 레벨업 (비용: <span id="grandma-cost">100,000</span>원, 5초 감소)
+        </button>
+
+        <h2 class="section-title">😁 동생 소환 (레벨: <span id="sibling-level">1</span>)</h2>
+        <button id="sibling-summon-button" class="upgrade-button" onclick="summonSibling()">
+            동생 소환 (1분 3배 수익)
+            <br>
+            <span id="sibling-cost-text">비용: 100,000원</span> | 남은 시간: <span id="sibling-timer">0</span>초
+        </button>
+        <button id="sibling-upgrade-button" class="upgrade-button" onclick="upgradeSibling()">
+            소환 비용 감소 레벨업 (비용: 50,000원, 10,000원 감소)
+        </button>
+
+        <button id="sibling-special-button" class="upgrade-button" onclick="activateSiblingSpecial()">
+            ⚡️ 동생 특수 스킬 (1초 1,000배)
+            <br>
+            <span id="sibling-special-cooldown">사용 가능</span>
+        </button>
+
+        <button id="coupon-button" class="upgrade-button" onclick="enterCouponCode()">
+            🎁 쿠폰 코드 입력
+        </button>
+
+        <div class="info-text" id="save-status"></div>
+    </div>
+    
+    <div id="skull-overlay">
+        <div id="skull-text">☠️</div>
+    </div>
+    
+    <div id="boss-overlay">
+        <div id="boss-ui">
+            <div>타이머: <span id="boss-timer">120</span>s</div>
+            <div>
+                보스 HP: <span id="boss-hp">0</span>
+                <div id="boss-dps-info">DPS: <span id="boss-dps">0</span></div>
+            </div>
+            <div>잔액: <span id="boss-money">0</span></div>
+        </div>
+        
+        <canvas id="boss-canvas" width="700" height="500"></canvas>
+
+        <div id="virtual-joystick-base">
+            <div id="virtual-joystick-knob" style="transform: translate(0px, 0px);"></div>
+        </div>
+        
+        <div style="position: absolute; bottom: 30px; right: 30px; z-index: 2002;">
+             <button style="background-color: #c2185b; color: white; padding: 15px; border-radius: 5px;" onclick="triggerGrandmaBonus(true)">👵 보너스</button>
+        </div>
+    </div>
+
+
+    <script>
+        // ==========================================================
+        // 0. 전역 변수 설정 (시작 레벨 0, 최고 잔액 1경)
+        // ==========================================================
+        const QUADRILLION = 10000000000000000; // 1경 (10^16)
+        const EXA = 100000000000000000000; // 1해 (10^20) 
+        
+        let money = QUADRILLION; // ⬅️ 시작 잔액 1경
+        let mainLevel = 0;     // ⬅️ 시작 레벨 0
+        
+        // 🏆 최고 기록 변수
+        let highScoreMoney = QUADRILLION; // ⬅️ 최고 잔액 1경
+        let highScoreLevel = 0;           // ⬅️ 최고 레벨 0
+
+        // 메인 클릭 레벨 (🤑)
+        let mainBaseProfit = 10000;
+        let mainCost = 50000; // 레벨 0일 때 초기 비용 5만원으로 고정
+
+        // ... (다른 기존 변수들은 유지)
+        let grandmaLevel = 1;
+        let grandmaBaseCooldown = 60; 
+        let grandmaCooldown = grandmaBaseCooldown;
+        let grandmaBonus = 50000;
+        let grandmaCost = 100000;
+        let lastGrandmaTime = 0; 
+        let grandpaLevel = 0;
+        let grandpaCost = 500000000; 
+        const GRANDPA_BASE_PROFIT_RATIO = 0.0001; 
+        let siblingLevel = 1;
+        let siblingDuration = 60; 
+        let siblingCost = 100000;
+        let siblingActiveUntil = 0; 
+        let isSiblingMaxed = false; 
+        let siblingSpecialActiveUntil = 0;
+        let siblingSpecialCooldown = 0; 
+        const SIBLING_SPECIAL_COOLDOWN_TIME = 1800000; 
+        const siblingSpecialDuration = 1000; 
+        const siblingSpecialMultiplier = 1000; 
+        let usedCoupons = [];
+        let petInventory = [];
+        let equippedPet = null; 
+        const PET_GACHA_COST = 100000;
+        const PET_RATES = [
+            { emoji: '🦧', multiplier: 10, rate: 30 },
+            { emoji: '🐩', multiplier: 20, rate: 20 },
+            { emoji: '🐅', multiplier: 30, rate: 15 },
